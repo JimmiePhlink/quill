@@ -6,6 +6,7 @@ import { Range } from '../core/selection.js';
 import icons from '../ui/icons.js';
 import Quill from '../core/quill.js';
 import type { Context } from '../modules/keyboard.js';
+import { getTitle } from '../ui/toolbar-labels.js';
 import type Toolbar from '../modules/toolbar.js';
 import type { ToolbarConfig } from '../modules/toolbar.js';
 import type { ThemeOptions } from '../core/theme.js';
@@ -110,7 +111,11 @@ class SnowTheme extends BaseTheme {
       this.buildPickers(toolbar.container.querySelectorAll('select'), icons);
       // @ts-expect-error
       this.tooltip = new SnowTooltip(this.quill, this.options.bounds);
-      if (toolbar.container.querySelector('.ql-link')) {
+      const linkButton = toolbar.container.querySelector('.ql-link');
+      if (linkButton) {
+        if (linkButton.getAttribute('title') === getTitle('link')) {
+          linkButton.setAttribute('title', getTitle('link', null, false, 'K'));
+        }
         this.quill.keyboard.addBinding(
           { key: 'k', shortKey: true },
           (_range: Range, context: Context) => {

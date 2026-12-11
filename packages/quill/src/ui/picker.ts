@@ -126,6 +126,10 @@ class Picker {
     });
     this.container.classList.add('ql-picker');
     this.label = this.buildLabel();
+    const ariaLabel = this.select.getAttribute('aria-label');
+    if (ariaLabel) {
+      this.label.setAttribute('aria-label', ariaLabel);
+    }
     this.buildOptions();
   }
 

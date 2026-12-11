@@ -4,6 +4,7 @@ import Quill from '../core/quill.js';
 import logger from '../core/logger.js';
 import Module from '../core/module.js';
 import type { Range } from '../core/selection.js';
+import { getLabel, getTitle } from '../ui/toolbar-labels.js';
 
 const debug = logger('quill:toolbar');
 
@@ -79,6 +80,14 @@ class Toolbar extends Module<ToolbarProps> {
     format = format.slice('ql-'.length);
     if (input.tagName === 'BUTTON') {
       input.setAttribute('type', 'button');
+    }
+    const isSelect = input.tagName === 'SELECT';
+    const value = isSelect ? null : input.getAttribute('value');
+    if (!input.hasAttribute('aria-label')) {
+      input.setAttribute('aria-label', getLabel(format, value, isSelect));
+    }
+    if (!input.hasAttribute('title')) {
+      input.setAttribute('title', getTitle(format, value, isSelect));
     }
     if (
       this.handlers[format] == null &&
@@ -191,10 +200,8 @@ function addButton(container: HTMLElement, format: string, value?: string) {
   input.setAttribute('aria-pressed', 'false');
   if (value != null) {
     input.value = value;
-    input.setAttribute('aria-label', `${format}: ${value}`);
-  } else {
-    input.setAttribute('aria-label', format);
   }
+  input.setAttribute('aria-label', getLabel(format, value));
   container.appendChild(input);
 }
 

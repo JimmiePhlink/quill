@@ -46,6 +46,7 @@ import Picker from './ui/picker.js';
 import ColorPicker from './ui/color-picker.js';
 import IconPicker from './ui/icon-picker.js';
 import Tooltip from './ui/tooltip.js';
+import { LABELS as ToolbarLabels } from './ui/toolbar-labels.js';
 
 import BubbleTheme from './themes/bubble.js';
 import SnowTheme from './themes/snow.js';
@@ -111,6 +112,7 @@ Quill.register(
     'ui/icon-picker': IconPicker,
     'ui/color-picker': ColorPicker,
     'ui/tooltip': Tooltip,
+    'ui/toolbar-labels': ToolbarLabels,
   },
   true,
 );
