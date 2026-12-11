@@ -88,9 +88,12 @@ describe('History', () => {
     test('emits history-change when the stacks change', () => {
       const { quill } = setup();
       const stacks: number[][] = [];
-      quill.on(Quill.events.HISTORY_CHANGE, (stack) => {
-        stacks.push([stack.undo.length, stack.redo.length]);
-      });
+      quill.on(
+        Quill.events.HISTORY_CHANGE,
+        (stack: { undo: unknown[]; redo: unknown[] }) => {
+          stacks.push([stack.undo.length, stack.redo.length]);
+        },
+      );
       quill.insertText(0, 'A');
       quill.history.undo();
       quill.history.redo();
