@@ -322,6 +322,56 @@ describe('Toolbar', () => {
       expect(quill.getText()).toEqual('0123\n');
     });
 
+    test('disabled when there is nothing to undo or redo', () => {
+      const { quill, undo, redo } = setup();
+      expect(undo.disabled).toBe(true);
+      expect(redo.disabled).toBe(true);
+      expect(undo.getAttribute('aria-disabled')).toEqual('true');
+      expect(undo.hasAttribute('aria-pressed')).toBe(false);
+
+      quill.insertText(4, '45', 'user');
+      expect(undo.disabled).toBe(false);
+      expect(undo.getAttribute('aria-disabled')).toEqual('false');
+      expect(redo.disabled).toBe(true);
+
+      undo.click();
+      expect(undo.disabled).toBe(true);
+      expect(redo.disabled).toBe(false);
+
+      redo.click();
+      expect(undo.disabled).toBe(false);
+      expect(redo.disabled).toBe(true);
+
+      undo.click();
+      quill.insertText(0, 'a', 'user');
+      expect(undo.disabled).toBe(false);
+      expect(redo.disabled).toBe(true);
+    });
+
+    test('custom handlers are never disabled', () => {
+      const container = createContainer('<p>0123</p>');
+      const quill = new Quill(container, {
+        modules: {
+          toolbar: {
+            container: [['undo', 'redo']],
+            handlers: { undo: () => {} },
+          },
+        },
+        theme: 'snow',
+        registry: createRegistry([Bold]),
+      });
+      const toolbar = quill.getModule('toolbar') as Toolbar;
+      const undo = toolbar.container?.querySelector(
+        'button.ql-undo',
+      ) as HTMLButtonElement;
+      const redo = toolbar.container?.querySelector(
+        'button.ql-redo',
+      ) as HTMLButtonElement;
+      quill.setSelection(0);
+      expect(undo.disabled).toBe(false);
+      expect(redo.disabled).toBe(true);
+    });
+
     test('custom handlers override the defaults', () => {
       const container = createContainer('<p>0123</p>');
       const calls: string[] = [];
