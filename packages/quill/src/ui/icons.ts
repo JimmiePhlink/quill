@@ -21,6 +21,7 @@ import italicIcon from '../assets/icons/italic.svg';
 import imageIcon from '../assets/icons/image.svg';
 import indentIcon from '../assets/icons/indent.svg';
 import outdentIcon from '../assets/icons/outdent.svg';
+import redoIcon from '../assets/icons/redo.svg';
 import linkIcon from '../assets/icons/link.svg';
 import listBulletIcon from '../assets/icons/list-bullet.svg';
 import listCheckIcon from '../assets/icons/list-check.svg';
@@ -31,6 +32,7 @@ import superscriptIcon from '../assets/icons/superscript.svg';
 import strikeIcon from '../assets/icons/strike.svg';
 import tableIcon from '../assets/icons/table.svg';
 import underlineIcon from '../assets/icons/underline.svg';
+import undoIcon from '../assets/icons/undo.svg';
 import videoIcon from '../assets/icons/video.svg';
 
 export default {
@@ -73,6 +75,7 @@ export default {
     ordered: listOrderedIcon,
   },
   more: moreIcon,
+  redo: redoIcon,
   script: {
     sub: subscriptIcon,
     super: superscriptIcon,
@@ -80,5 +83,6 @@ export default {
   strike: strikeIcon,
   table: tableIcon,
   underline: underlineIcon,
+  undo: undoIcon,
   video: videoIcon,
 };

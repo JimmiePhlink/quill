@@ -313,6 +313,12 @@ Toolbar.DEFAULTS = {
         this.quill.format('list', value, Quill.sources.USER);
       }
     },
+    redo() {
+      this.quill.history.redo();
+    },
+    undo() {
+      this.quill.history.undo();
+    },
   },
 };
 
