@@ -133,7 +133,11 @@ class History extends Module<HistoryOptions> {
     } else {
       this.lastRecorded = timestamp;
     }
-    if (undoDelta.length() === 0) return;
+    if (undoDelta.length() === 0) {
+      // The change cancelled out the last undo item (and cleared redo)
+      this.emitChange();
+      return;
+    }
     this.stack.undo.push({ delta: undoDelta, range: undoRange });
     // @ts-expect-error Fix me later
     if (this.stack.undo.length > this.options.maxStack) {

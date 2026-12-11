@@ -85,6 +85,29 @@ describe('History', () => {
       return { quill, original: quill.getContents() };
     };
 
+    test('emits history-change when the stacks change', () => {
+      const { quill } = setup();
+      const stacks: number[][] = [];
+      quill.on(Quill.events.HISTORY_CHANGE, (stack) => {
+        stacks.push([stack.undo.length, stack.redo.length]);
+      });
+      quill.insertText(0, 'A');
+      quill.history.undo();
+      quill.history.redo();
+      // Inserting and deleting within the delay cancels out the undo item
+      quill.insertText(0, 'B');
+      quill.deleteText(0, 1);
+      quill.history.clear();
+      expect(stacks).toEqual([
+        [1, 0],
+        [0, 1],
+        [1, 0],
+        [2, 0],
+        [1, 0],
+        [0, 0],
+      ]);
+    });
+
     test('limits undo stack size', () => {
       const { quill } = setup({ delay: 0, maxStack: 2 });
       ['A', 'B', 'C'].forEach((text) => {
