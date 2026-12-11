@@ -3,6 +3,8 @@ import Quill from '../../../src/core/quill.js';
 import Toolbar, { addControls } from '../../../src/modules/toolbar.js';
 import { normalizeHTML } from '../__helpers__/utils.js';
 import SnowTheme from '../../../src/themes/snow.js';
+import BubbleTheme from '../../../src/themes/bubble.js';
+import Icons from '../../../src/ui/icons.js';
 import Clipboard from '../../../src/modules/clipboard.js';
 import Keyboard from '../../../src/modules/keyboard.js';
 import History from '../../../src/modules/history.js';
@@ -243,6 +245,103 @@ describe('Toolbar', () => {
       expect(boldButton?.classList.contains('ql-active')).toBe(false);
       quill.format('bold', true, 'user');
       expect(boldButton?.classList.contains('ql-active')).toBe(true);
+    });
+  });
+  describe('undo and redo', () => {
+    const setup = (theme: 'snow' | 'bubble' = 'snow') => {
+      const container = createContainer('<p>0123</p>');
+      Quill.register(
+        {
+          'themes/snow': SnowTheme,
+          'themes/bubble': BubbleTheme,
+          'modules/toolbar': Toolbar,
+          'modules/clipboard': Clipboard,
+          'modules/keyboard': Keyboard,
+          'modules/history': History,
+          'modules/uploader': Uploader,
+          'modules/input': Input,
+          'modules/uiNode': UINode,
+        },
+        true,
+      );
+      const quill = new Quill(container, {
+        modules: { toolbar: [['undo', 'redo', 'bold']] },
+        theme,
+        registry: createRegistry([Bold]),
+      });
+      const root = quill.getModule('toolbar') as Toolbar;
+      const find = (format: string) =>
+        root.container?.querySelector(
+          `button.ql-${format}`,
+        ) as HTMLButtonElement;
+      return {
+        container,
+        quill,
+        undo: find('undo'),
+        redo: find('redo'),
+        bold: find('bold'),
+      };
+    };
+
+    test.each(['snow', 'bubble'] as const)(
+      'renders icons in %s theme',
+      (theme) => {
+        const { undo, redo } = setup(theme);
+        expect(undo.innerHTML).toEqual(Icons.undo);
+        expect(redo.innerHTML).toEqual(Icons.redo);
+        expect(undo.getAttribute('aria-label')).toEqual('undo');
+        expect(redo.getAttribute('aria-label')).toEqual('redo');
+      },
+    );
+
+    test('undo and redo a format change', () => {
+      const { quill, undo, redo, bold } = setup();
+      quill.setSelection(1, 2);
+      bold.click();
+      expect(quill.root).toEqualHTML('<p>0<strong>12</strong>3</p>');
+      undo.click();
+      expect(quill.root).toEqualHTML('<p>0123</p>');
+      redo.click();
+      expect(quill.root).toEqualHTML('<p>0<strong>12</strong>3</p>');
+    });
+
+    test('undo and redo text changes', () => {
+      const { quill, undo, redo } = setup();
+      quill.insertText(4, '45', 'user');
+      expect(quill.getText()).toEqual('012345\n');
+      undo.click();
+      expect(quill.getText()).toEqual('0123\n');
+      redo.click();
+      expect(quill.getText()).toEqual('012345\n');
+    });
+
+    test('no-op when history is empty', () => {
+      const { quill, undo, redo } = setup();
+      undo.click();
+      redo.click();
+      expect(quill.getText()).toEqual('0123\n');
+    });
+
+    test('custom handlers override the defaults', () => {
+      const container = createContainer('<p>0123</p>');
+      const calls: string[] = [];
+      const quill = new Quill(container, {
+        modules: {
+          toolbar: {
+            container: [['undo']],
+            handlers: { undo: () => calls.push('undo') },
+          },
+        },
+        theme: 'snow',
+        registry: createRegistry([Bold]),
+      });
+      quill.insertText(4, '45', 'user');
+      const toolbar = quill.getModule('toolbar') as Toolbar;
+      (
+        toolbar.container?.querySelector('button.ql-undo') as HTMLButtonElement
+      ).click();
+      expect(calls).toEqual(['undo']);
+      expect(quill.getText()).toEqual('012345\n');
     });
   });
 });
