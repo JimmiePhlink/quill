@@ -26,6 +26,7 @@ class Toolbar extends Module<ToolbarProps> {
   container?: HTMLElement | null;
   controls: [string, HTMLElement][];
   handlers: Record<string, Handler>;
+  tabStop: HTMLElement | null = null;
 
   constructor(quill: Quill, options: Partial<ToolbarProps>) {
     super(quill, options);
@@ -45,6 +46,9 @@ class Toolbar extends Module<ToolbarProps> {
       return;
     }
     this.container.classList.add('ql-toolbar');
+    if (!this.container.hasAttribute('role')) {
+      this.container.setAttribute('role', 'toolbar');
+    }
     this.controls = [];
     this.handlers = {};
     if (this.options.handlers) {
@@ -61,10 +65,84 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
+    this.updateTabStops();
+    this.container.addEventListener('focusin', (event) => {
+      const target = event.target as HTMLElement;
+      if (this.getFocusableControls().includes(target)) {
+        this.tabStop = target;
+        this.updateTabStops();
+      }
+    });
+    this.container.addEventListener('keydown', (event) => {
+      this.handleKeydown(event);
+    });
     this.quill.on(Quill.events.EDITOR_CHANGE, () => {
       const [range] = this.quill.selection.getRange(); // quill.getSelection triggers update
       this.update(range);
     });
+  }
+
+  // Controls reachable with the keyboard, in visual order
+  getFocusableControls(): HTMLElement[] {
+    if (this.container == null) return [];
+    return Array.from(
+      this.container.querySelectorAll<HTMLElement>(
+        'button, select, input:not([type="hidden"]):not([type="file"]), .ql-picker-label',
+      ),
+    ).filter(
+      (control) =>
+        control.closest('.ql-picker-options') == null &&
+        !control.hasAttribute('disabled') &&
+        !control.hidden &&
+        control.style.display !== 'none',
+    );
+  }
+
+  // Roving tabindex: the toolbar is a single tab stop, arrow keys move within it
+  updateTabStops() {
+    const controls = this.getFocusableControls();
+    if (controls.length === 0) return;
+    if (this.tabStop == null || !controls.includes(this.tabStop)) {
+      [this.tabStop] = controls;
+    }
+    controls.forEach((control) => {
+      control.tabIndex = control === this.tabStop ? 0 : -1;
+    });
+  }
+
+  handleKeydown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    // Leave open dropdowns and text inputs to handle their own keys
+    if (target.closest('.ql-picker-options') != null) return;
+    if (target.getAttribute('aria-expanded') === 'true') return;
+    if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+    const controls = this.getFocusableControls();
+    const index = controls.indexOf(target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (index + 1) % controls.length;
+        break;
+      case 'ArrowLeft':
+        next = (index - 1 + controls.length) % controls.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = controls.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.tabStop = controls[next];
+    this.updateTabStops();
+    controls[next].focus();
   }
 
   addHandler(format: string, handler: Handler) {

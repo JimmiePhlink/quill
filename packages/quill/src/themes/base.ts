@@ -11,6 +11,7 @@ import type { Range } from '../core/selection.js';
 import type Clipboard from '../modules/clipboard.js';
 import type History from '../modules/history.js';
 import type Keyboard from '../modules/keyboard.js';
+import type Toolbar from '../modules/toolbar.js';
 import type Uploader from '../modules/uploader.js';
 import type Selection from '../core/selection.js';
 
@@ -104,6 +105,8 @@ class BaseTheme extends Theme {
     if (name === 'toolbar') {
       // @ts-expect-error
       this.extendToolbar(module);
+      // Pickers are built by the theme, so tab stops need refreshing
+      (module as Toolbar).updateTabStops?.();
     }
     return module;
   }
