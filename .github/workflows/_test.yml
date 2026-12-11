@@ -5,7 +5,7 @@ jobs:
   e2e:
     name: E2E Tests
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
@@ -23,7 +23,7 @@ jobs:
           working-directory: packages/quill
   fuzz:
     name: Fuzz Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Git checkout
@@ -40,7 +40,7 @@ jobs:
       - run: npm run test:fuzz -w quill
   unit:
     name: Unit Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
