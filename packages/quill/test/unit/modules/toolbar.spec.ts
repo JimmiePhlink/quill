@@ -30,8 +30,8 @@ describe('Toolbar', () => {
       addControls(container, ['bold', 'italic']);
       expect(container).toEqualHTML(`
         <span class="ql-formats">
-          <button type="button" aria-label="bold" class="ql-bold" aria-pressed="false"></button>
-          <button type="button" aria-label="italic" class="ql-italic" aria-pressed="false"></button>
+          <button type="button" aria-label="Bold" class="ql-bold" aria-pressed="false"></button>
+          <button type="button" aria-label="Italic" class="ql-italic" aria-pressed="false"></button>
         </span>
       `);
     });
@@ -44,12 +44,12 @@ describe('Toolbar', () => {
       ]);
       expect(container).toEqualHTML(`
         <span class="ql-formats">
-          <button type="button" aria-label="bold" class="ql-bold" aria-pressed="false"></button>
-          <button type="button" aria-label="italic" class="ql-italic" aria-pressed="false"></button>
+          <button type="button" aria-label="Bold" class="ql-bold" aria-pressed="false"></button>
+          <button type="button" aria-label="Italic" class="ql-italic" aria-pressed="false"></button>
         </span>
         <span class="ql-formats">
-          <button type="button" aria-label="underline" class="ql-underline" aria-pressed="false"></button>
-          <button type="button" aria-label="strike" class="ql-strike" aria-pressed="false"></button>
+          <button type="button" aria-label="Underline" class="ql-underline" aria-pressed="false"></button>
+          <button type="button" aria-label="Strikethrough" class="ql-strike" aria-pressed="false"></button>
         </span>
       `);
     });
@@ -59,8 +59,8 @@ describe('Toolbar', () => {
       addControls(container, ['bold', { header: '2' }]);
       expect(container).toEqualHTML(`
         <span class="ql-formats">
-          <button type="button" aria-label="bold" class="ql-bold" aria-pressed="false"></button>
-          <button type="button" aria-label="header: 2" class="ql-header" aria-pressed="false" value="2"></button>
+          <button type="button" aria-label="Bold" class="ql-bold" aria-pressed="false"></button>
+          <button type="button" aria-label="Heading 2" class="ql-header" aria-pressed="false" value="2"></button>
         </span>
       `);
     });
@@ -110,14 +110,14 @@ describe('Toolbar', () => {
           </select>
         </span>
         <span class="ql-formats">
-          <button type="button" aria-label="bold" class="ql-bold" aria-pressed="false"></button>
-          <button type="button" aria-label="italic" class="ql-italic" aria-pressed="false"></button>
-          <button type="button" aria-label="underline" class="ql-underline" aria-pressed="false"></button>
-          <button type="button" aria-label="strike" class="ql-strike" aria-pressed="false"></button>
+          <button type="button" aria-label="Bold" class="ql-bold" aria-pressed="false"></button>
+          <button type="button" aria-label="Italic" class="ql-italic" aria-pressed="false"></button>
+          <button type="button" aria-label="Underline" class="ql-underline" aria-pressed="false"></button>
+          <button type="button" aria-label="Strikethrough" class="ql-strike" aria-pressed="false"></button>
         </span>
         <span class="ql-formats">
-          <button type="button" aria-label="list: ordered" class="ql-list" value="ordered" aria-pressed="false"></button>
-          <button type="button" aria-label="list: bullet" class="ql-list" value="bullet" aria-pressed="false"></button>
+          <button type="button" aria-label="Numbered list" class="ql-list" value="ordered" aria-pressed="false"></button>
+          <button type="button" aria-label="Bulleted list" class="ql-list" value="bullet" aria-pressed="false"></button>
           <select class="ql-align">
             <option selected="selected"></option>
             <option value="center"></option>
@@ -126,8 +126,8 @@ describe('Toolbar', () => {
           </select>
         </span>
         <span class="ql-formats">
-          <button type="button" aria-label="link" class="ql-link" aria-pressed="false"></button>
-          <button type="button" aria-label="image" class="ql-image" aria-pressed="false"></button>
+          <button type="button" aria-label="Link" class="ql-link" aria-pressed="false"></button>
+          <button type="button" aria-label="Image" class="ql-image" aria-pressed="false"></button>
         </span>
       `);
     });
@@ -289,8 +289,8 @@ describe('Toolbar', () => {
         const { undo, redo } = setup(theme);
         expect(undo.innerHTML).toEqual(Icons.undo);
         expect(redo.innerHTML).toEqual(Icons.redo);
-        expect(undo.getAttribute('aria-label')).toEqual('undo');
-        expect(redo.getAttribute('aria-label')).toEqual('redo');
+        expect(undo.getAttribute('aria-label')).toEqual('Undo');
+        expect(redo.getAttribute('aria-label')).toEqual('Redo');
       },
     );
 
