@@ -98,10 +98,16 @@ class History extends Module<HistoryOptions> {
     this.ignoreChange = false;
 
     this.restoreSelection(item);
+    this.emitChange();
   }
 
   clear() {
     this.stack = { undo: [], redo: [] };
+    this.emitChange();
+  }
+
+  emitChange() {
+    this.quill.emitter.emit(Quill.events.HISTORY_CHANGE, this.stack);
   }
 
   cutoff() {
@@ -133,6 +139,7 @@ class History extends Module<HistoryOptions> {
     if (this.stack.undo.length > this.options.maxStack) {
       this.stack.undo.shift();
     }
+    this.emitChange();
   }
 
   redo() {
