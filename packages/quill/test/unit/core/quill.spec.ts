@@ -1418,18 +1418,23 @@ describe('Quill', () => {
       );
       quill.scrollSelectionIntoView({ smooth: true });
 
-      await vi.waitFor(async () => {
-        expect(
-          await viewportRatio(
-            editorContainer.querySelector('p:nth-child(100)') as HTMLElement,
-          ),
-        ).toBeGreaterThan(0.9);
-        expect(
-          await viewportRatio(
-            editorContainer.querySelector('p:nth-child(101)') as HTMLElement,
-          ),
-        ).toEqual(0);
-      });
+      // Smooth scrolling over ~3,000px takes about a second in recent
+      // Chromium, which is vi.waitFor's default timeout.
+      await vi.waitFor(
+        async () => {
+          expect(
+            await viewportRatio(
+              editorContainer.querySelector('p:nth-child(100)') as HTMLElement,
+            ),
+          ).toBeGreaterThan(0.9);
+          expect(
+            await viewportRatio(
+              editorContainer.querySelector('p:nth-child(101)') as HTMLElement,
+            ),
+          ).toEqual(0);
+        },
+        { timeout: 3000 },
+      );
     });
   });
 });
