@@ -291,5 +291,19 @@ describe('Syntax', () => {
       const quill = createQuill();
       expect(quill.getSemanticHTML()).toContain('data-language="javascript"');
     });
+
+    test('code language is escaped', () => {
+      const quill = createQuill();
+      quill.setContents(
+        new Delta()
+          .insert('code')
+          .insert('\n', { 'code-block': '"><img src=x onerror=alert(1)>' }),
+      );
+      const html = quill.getSemanticHTML();
+      expect(html).not.toContain('<img');
+      expect(html).toContain(
+        'data-language="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"',
+      );
+    });
   });
 });
