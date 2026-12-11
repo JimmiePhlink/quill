@@ -289,8 +289,8 @@ describe('Toolbar', () => {
         const { undo, redo } = setup(theme);
         expect(undo.innerHTML).toEqual(Icons.undo);
         expect(redo.innerHTML).toEqual(Icons.redo);
-        expect(undo.getAttribute('aria-label')).toEqual('undo');
-        expect(redo.getAttribute('aria-label')).toEqual('redo');
+        expect(undo.getAttribute('aria-label')).toEqual('Undo');
+        expect(redo.getAttribute('aria-label')).toEqual('Redo');
       },
     );
 
