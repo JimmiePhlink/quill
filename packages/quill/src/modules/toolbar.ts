@@ -4,6 +4,7 @@ import Quill from '../core/quill.js';
 import logger from '../core/logger.js';
 import Module from '../core/module.js';
 import type { Range } from '../core/selection.js';
+import ToolbarOverflow from './toolbar-overflow.js';
 
 const debug = logger('quill:toolbar');
 
@@ -18,6 +19,8 @@ export interface ToolbarProps {
   option?: number;
   module?: boolean;
   theme?: boolean;
+  // Move groups that don't fit on one line into a "more" menu
+  overflow?: boolean;
 }
 
 class Toolbar extends Module<ToolbarProps> {
@@ -26,6 +29,7 @@ class Toolbar extends Module<ToolbarProps> {
   container?: HTMLElement | null;
   controls: [string, HTMLElement][];
   handlers: Record<string, Handler>;
+  overflow: ToolbarOverflow | null = null;
 
   constructor(quill: Quill, options: Partial<ToolbarProps>) {
     super(quill, options);
@@ -61,6 +65,9 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
+    if (this.options.overflow) {
+      this.overflow = new ToolbarOverflow(this.quill, this.container);
+    }
     this.quill.on(Quill.events.EDITOR_CHANGE, () => {
       const [range] = this.quill.selection.getRange(); // quill.getSelection triggers update
       this.update(range);

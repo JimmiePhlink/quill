@@ -35,6 +35,38 @@ colorItemsPerRow = 7
   input.ql-image[type=file]
     display: none
 
+  .ql-overflow
+    position: relative
+
+  .ql-overflow-menu
+    background-color: backgroundColor
+    border: 1px solid borderColor
+    box-shadow: rgba(0,0,0,0.2) 0 2px 8px
+    display: none
+    padding: 4px 8px
+    position: absolute
+    right: 0
+    top: 100%
+    white-space: nowrap
+    width: max-content
+    z-index: 2
+
+    .ql-formats
+      display: block
+      margin: 4px 0
+      &:after
+        clear: both
+        content: ''
+        display: table
+
+  .ql-overflow.ql-expanded .ql-overflow-menu
+    display: block
+
+  .ql-overflow.ql-expanded button.ql-more
+    color: activeColor
+    .ql-fill
+      fill: activeColor
+
   button:hover, button:focus, button.ql-active,
   .ql-picker-label:hover, .ql-picker-label.ql-active,
   .ql-picker-item:hover, .ql-picker-item.ql-selected
