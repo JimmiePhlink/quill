@@ -92,6 +92,121 @@ npm install quill
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.core.js"></script>
 ```
 
+## What's new in this fork
+
+This fork of Quill 2.0.3 adds toolbar and accessibility improvements and a security fix on top of upstream. Unless noted, each change is on by default and needs no configuration.
+
+### Undo and redo toolbar buttons
+
+`undo` and `redo` can now be used as toolbar controls. They call the history module, so they behave like Ctrl/⌘+Z and Ctrl+Y or ⌘⇧Z. Both buttons are disabled automatically while there is nothing to undo or redo, and update as you type.
+
+```js
+const quill = new Quill("#editor", {
+  theme: "snow",
+  modules: {
+    toolbar: [["undo", "redo"], ["bold", "italic", "underline"]],
+  },
+});
+```
+
+With a custom HTML toolbar, add `<button class="ql-undo"></button>` and `<button class="ql-redo"></button>`. If you pass your own `undo` or `redo` handler, the toolbar leaves the button's disabled state to you.
+
+The history module now emits a `history-change` event (`Quill.events.HISTORY_CHANGE`) whenever its stacks change, which you can use to drive your own controls:
+
+```js
+quill.on(Quill.events.HISTORY_CHANGE, (stack) => {
+  myUndoButton.disabled = stack.undo.length === 0;
+  myRedoButton.disabled = stack.redo.length === 0;
+});
+```
+
+### Readable labels and shortcut tooltips
+
+Every toolbar control gets a human-readable `aria-label` (for example "Bold", "Heading 2", "Bulleted list") and a `title` tooltip that includes its keyboard shortcut when it has one (for example "Bold (Ctrl+B)" or "Bold (⌘B)" on macOS). Buttons that toggle a format also expose `aria-pressed`.
+
+Labels you set yourself in HTML are never overwritten. To rename or translate controls, change the label table before creating the editor:
+
+```js
+const labels = Quill.import("ui/toolbar-labels");
+labels.bold = "Gras";
+labels.italic = "Italique";
+labels.header["1"] = "Titre 1";
+
+const quill = new Quill("#editor", { theme: "snow" });
+```
+
+### Keyboard navigation in the toolbar
+
+The toolbar now follows the ARIA toolbar pattern. It is a single Tab stop, and inside it the arrow keys move between controls:
+
+| Key | Action |
+| --- | --- |
+| Tab / Shift+Tab | Move focus into or out of the toolbar |
+| → / ← | Next / previous control (wraps around) |
+| Home / End | First / last control |
+
+Disabled controls, such as undo with an empty history, are skipped. Open dropdowns and text inputs keep handling their own keys. Nothing needs to be enabled; it works for both generated and custom HTML toolbars.
+
+### Inline prompt instead of `window.prompt()`
+
+Without a theme, the toolbar's link button and embed buttons such as `image` and `video` used to open the browser's `window.prompt()` dialog. They now show a small text input next to the selection. Enter applies the value, and Escape or clicking away cancels and restores the selection. The Snow and Bubble themes keep their own tooltips and are unchanged.
+
+You can use the same input from your own handlers with `toolbar.prompt()`:
+
+```js
+const quill = new Quill("#editor", {
+  modules: {
+    toolbar: {
+      container: [["bold", "italic"], ["mention"]],
+      handlers: {
+        mention() {
+          const range = this.quill.getSelection(true);
+          this.prompt(range, {
+            label: "Enter a name",
+            placeholder: "@name",
+            onSubmit: (name, range) => {
+              this.quill.insertText(range.index, `@${name}`, "user");
+            },
+          });
+        },
+      },
+    },
+  },
+});
+```
+
+The input is a `.ql-inline-prompt` element inside the editor container, so you can restyle it with CSS.
+
+### Overflow "more" menu (opt-in)
+
+By default the toolbar wraps onto more lines when the editor is narrow. Set `overflow: true` to keep it on one line instead: groups that don't fit move into a "more" (⋯) menu at the end of the toolbar. The layout updates automatically when the toolbar is resized.
+
+```js
+const quill = new Quill("#editor", {
+  theme: "snow",
+  modules: {
+    toolbar: {
+      container: [
+        ["undo", "redo"],
+        [{ header: [1, 2, 3, false] }],
+        ["bold", "italic", "underline", "strike"],
+        [{ list: "ordered" }, { list: "bullet" }],
+        ["link", "image", "video"],
+        ["clean"],
+      ],
+      overflow: true,
+    },
+  },
+});
+```
+
+The menu opens from its button, closes on Escape or an outside click, and its controls join the toolbar's arrow-key navigation while it is open. The Snow and Bubble themes style the menu for you; groups are moved whole, so keep related controls in the same group.
+
+### Security fixes
+
+- **CVE-2025-15056 (XSS in `getSemanticHTML()`)**: the `formula` and `video` formats, and the `data-language` attribute of syntax-highlighted code blocks, now escape their values when exported to HTML. Upstream has no fix yet, so this applies to this fork only. Nothing to enable.
+- **lodash-es** is updated to `^4.17.23` to pick up the fix for CVE-2025-13465.
+
 ## Community
 
 Get help or stay up to date.
