@@ -1,0 +1,82 @@
+name: Fork Release
+
+# Builds the quill package, attaches an installable npm tarball to a GitHub
+# release, and publishes the same build to GitHub Packages as
+# @jimmiephlink/quill. Triggered by pushing a tag such as v2.1.0. Nothing is
+# published to the public npm registry.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  test:
+    uses: ./.github/workflows/_test.yml
+
+  release:
+    runs-on: ubuntu-24.04
+    needs: test
+
+    steps:
+      - name: Git checkout
+        uses: actions/checkout@v4
+
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://npm.pkg.github.com
+          scope: "@jimmiephlink"
+
+      - run: npm ci
+
+      - name: Check tag matches package version
+        run: |
+          version=$(node -p "require('./packages/quill/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match packages/quill version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Build quill
+        run: npm run build:quill
+
+      - name: Pack tarball
+        working-directory: packages/quill/dist
+        run: npm pack
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/quill-${VERSION}.tgz"
+          cat > notes.md <<EOF
+          Install this build by pointing the \`quill\` dependency at the release tarball:
+
+          \`\`\`json
+          "quill": "${url}"
+          \`\`\`
+
+          See CHANGELOG.md for what changed in this version.
+          EOF
+          gh release create "$GITHUB_REF_NAME" \
+            "packages/quill/dist/quill-${VERSION}.tgz" \
+            --title "Version ${VERSION}" \
+            --notes-file notes.md \
+            --generate-notes \
+            --latest
+
+      - name: Publish to GitHub Packages
+        working-directory: packages/quill/dist
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm pkg set name=@jimmiephlink/quill
+          npm pkg set repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+          npm pkg set publishConfig.registry=https://npm.pkg.github.com
+          npm publish
