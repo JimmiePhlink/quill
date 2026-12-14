@@ -5,6 +5,8 @@ import logger from '../core/logger.js';
 import Module from '../core/module.js';
 import type { Range } from '../core/selection.js';
 import ToolbarOverflow from './toolbar-overflow.js';
+import InlinePrompt from '../ui/inline-prompt.js';
+import type { InlinePromptOptions } from '../ui/inline-prompt.js';
 import { getLabel, getTitle } from '../ui/toolbar-labels.js';
 
 const debug = logger('quill:toolbar');
@@ -31,6 +33,7 @@ class Toolbar extends Module<ToolbarProps> {
   controls: [string, HTMLElement][];
   handlers: Record<string, Handler>;
   overflow: ToolbarOverflow | null = null;
+  inlinePrompt: InlinePrompt | null = null;
   tabStop: HTMLElement | null = null;
 
   constructor(quill: Quill, options: Partial<ToolbarProps>) {
@@ -96,6 +99,14 @@ class Toolbar extends Module<ToolbarProps> {
       const [range] = this.quill.selection.getRange(); // quill.getSelection triggers update
       this.update(range);
     });
+  }
+
+  // Ask for a value with a small input next to the selection
+  prompt(range: Range, options: InlinePromptOptions) {
+    if (this.inlinePrompt == null) {
+      this.inlinePrompt = new InlinePrompt(this.quill);
+    }
+    this.inlinePrompt.open(range, options);
   }
 
   // Every control that can take part in keyboard navigation
@@ -227,17 +238,19 @@ class Toolbar extends Module<ToolbarProps> {
         // @ts-expect-error
         this.quill.scroll.query(format).prototype instanceof EmbedBlot
       ) {
-        value = prompt(`Enter ${format}`); // eslint-disable-line no-alert
-        if (!value) return;
-        this.quill.updateContents(
-          new Delta()
-            // @ts-expect-error Fix me later
-            .retain(range.index)
-            // @ts-expect-error Fix me later
-            .delete(range.length)
-            .insert({ [format]: value }),
-          Quill.sources.USER,
-        );
+        if (range == null) return;
+        this.prompt(range, {
+          label: `Enter ${format}`,
+          onSubmit: (embedValue, embedRange) => {
+            this.quill.updateContents(
+              new Delta()
+                .retain(embedRange.index)
+                .delete(embedRange.length)
+                .insert({ [format as string]: embedValue }),
+              Quill.sources.USER,
+            );
+          },
+        });
       } else {
         this.quill.format(format, value, Quill.sources.USER);
       }
@@ -419,7 +432,15 @@ Toolbar.DEFAULTS = {
     },
     link(value) {
       if (value === true) {
-        value = prompt('Enter link URL:'); // eslint-disable-line no-alert
+        const range = this.quill.getSelection(true);
+        this.prompt(range, {
+          label: 'Enter link URL',
+          placeholder: 'https://',
+          onSubmit: (url) => {
+            this.quill.format('link', url, Quill.sources.USER);
+          },
+        });
+        return;
       }
       this.quill.format('link', value, Quill.sources.USER);
     },
