@@ -5,6 +5,7 @@ import logger from '../core/logger.js';
 import Module from '../core/module.js';
 import type { Range } from '../core/selection.js';
 import ToolbarOverflow from './toolbar-overflow.js';
+import { getLabel, getTitle } from '../ui/toolbar-labels.js';
 
 const debug = logger('quill:toolbar');
 
@@ -30,6 +31,7 @@ class Toolbar extends Module<ToolbarProps> {
   controls: [string, HTMLElement][];
   handlers: Record<string, Handler>;
   overflow: ToolbarOverflow | null = null;
+  tabStop: HTMLElement | null = null;
 
   constructor(quill: Quill, options: Partial<ToolbarProps>) {
     super(quill, options);
@@ -49,6 +51,9 @@ class Toolbar extends Module<ToolbarProps> {
       return;
     }
     this.container.classList.add('ql-toolbar');
+    if (!this.container.hasAttribute('role')) {
+      this.container.setAttribute('role', 'toolbar');
+    }
     this.controls = [];
     this.handlers = {};
     if (this.options.handlers) {
@@ -65,17 +70,103 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
-    this.updateHistoryControls();
-    this.quill.on(Quill.events.HISTORY_CHANGE, () => {
-      this.updateHistoryControls();
-    });
     if (this.options.overflow) {
       this.overflow = new ToolbarOverflow(this.quill, this.container);
+      // Opening, closing or re-laying out the menu changes what's reachable
+      this.overflow.onChange = () => this.updateTabStops();
     }
+    this.updateHistoryControls();
+    this.updateTabStops();
+    this.quill.on(Quill.events.HISTORY_CHANGE, () => {
+      this.updateHistoryControls();
+      // A disabled control can't hold the tab stop
+      this.updateTabStops();
+    });
+    this.container.addEventListener('focusin', (event) => {
+      const target = event.target as HTMLElement;
+      if (this.getFocusableControls().includes(target)) {
+        this.tabStop = target;
+        this.updateTabStops();
+      }
+    });
+    this.container.addEventListener('keydown', (event) => {
+      this.handleKeydown(event);
+    });
     this.quill.on(Quill.events.EDITOR_CHANGE, () => {
       const [range] = this.quill.selection.getRange(); // quill.getSelection triggers update
       this.update(range);
     });
+  }
+
+  // Every control that can take part in keyboard navigation
+  getToolbarControls(): HTMLElement[] {
+    if (this.container == null) return [];
+    return Array.from(
+      this.container.querySelectorAll<HTMLElement>(
+        'button, select, input:not([type="hidden"]):not([type="file"]), .ql-picker-label',
+      ),
+    ).filter((control) => control.closest('.ql-picker-options') == null);
+  }
+
+  // Controls reachable with the keyboard right now, in visual order
+  getFocusableControls(): HTMLElement[] {
+    return this.getToolbarControls().filter(
+      (control) =>
+        control.closest('.ql-overflow:not(.ql-expanded) .ql-overflow-menu') ==
+          null &&
+        !control.hasAttribute('disabled') &&
+        !control.hidden &&
+        control.style.display !== 'none',
+    );
+  }
+
+  // Roving tabindex: the toolbar is a single tab stop, arrow keys move within it
+  updateTabStops() {
+    const controls = this.getFocusableControls();
+    if (controls.length === 0) return;
+    if (this.tabStop == null || !controls.includes(this.tabStop)) {
+      [this.tabStop] = controls;
+    }
+    // Unreachable controls (disabled, or in a closed menu) get -1 too, so they
+    // don't come back as extra tab stops once reachable again
+    this.getToolbarControls().forEach((control) => {
+      control.tabIndex = control === this.tabStop ? 0 : -1;
+    });
+  }
+
+  handleKeydown(event: KeyboardEvent) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    // Leave open dropdowns and text inputs to handle their own keys
+    if (target.closest('.ql-picker-options') != null) return;
+    if (target.getAttribute('aria-expanded') === 'true') return;
+    if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+    const controls = this.getFocusableControls();
+    const index = controls.indexOf(target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (index + 1) % controls.length;
+        break;
+      case 'ArrowLeft':
+        next = (index - 1 + controls.length) % controls.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = controls.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.tabStop = controls[next];
+    this.updateTabStops();
+    controls[next].focus();
   }
 
   addHandler(format: string, handler: Handler) {
@@ -90,6 +181,14 @@ class Toolbar extends Module<ToolbarProps> {
     format = format.slice('ql-'.length);
     if (input.tagName === 'BUTTON') {
       input.setAttribute('type', 'button');
+    }
+    const isSelect = input.tagName === 'SELECT';
+    const value = isSelect ? null : input.getAttribute('value');
+    if (!input.hasAttribute('aria-label')) {
+      input.setAttribute('aria-label', getLabel(format, value, isSelect));
+    }
+    if (!input.hasAttribute('title')) {
+      input.setAttribute('title', getTitle(format, value, isSelect));
     }
     if (
       this.handlers[format] == null &&
@@ -225,10 +324,8 @@ function addButton(container: HTMLElement, format: string, value?: string) {
   input.setAttribute('aria-pressed', 'false');
   if (value != null) {
     input.value = value;
-    input.setAttribute('aria-label', `${format}: ${value}`);
-  } else {
-    input.setAttribute('aria-label', format);
   }
+  input.setAttribute('aria-label', getLabel(format, value));
   container.appendChild(input);
 }
 

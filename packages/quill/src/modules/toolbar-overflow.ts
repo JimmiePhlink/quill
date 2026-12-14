@@ -9,6 +9,7 @@ class ToolbarOverflow {
   button: HTMLButtonElement;
   menu: HTMLDivElement;
   observer: ResizeObserver | null = null;
+  onChange: (() => void) | null = null;
 
   constructor(quill: Quill, container: HTMLElement) {
     this.quill = quill;
@@ -75,11 +76,13 @@ class ToolbarOverflow {
   open() {
     this.group.classList.add('ql-expanded');
     this.button.setAttribute('aria-expanded', 'true');
+    this.onChange?.();
   }
 
   close() {
     this.group.classList.remove('ql-expanded');
     this.button.setAttribute('aria-expanded', 'false');
+    this.onChange?.();
   }
 
   toggle() {
@@ -108,6 +111,7 @@ class ToolbarOverflow {
       const last = visible.pop() as HTMLElement;
       this.menu.insertBefore(last, this.menu.firstChild);
     }
+    this.onChange?.();
   }
 
   wraps(elements: HTMLElement[]) {

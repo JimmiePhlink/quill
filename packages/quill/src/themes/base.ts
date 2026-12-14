@@ -107,6 +107,8 @@ class BaseTheme extends Theme {
       this.extendToolbar(module);
       // Pickers and icons change control widths, so measure again
       (module as Toolbar).overflow?.layout();
+      // Pickers are built by the theme, so tab stops need refreshing
+      (module as Toolbar).updateTabStops?.();
     }
     return module;
   }

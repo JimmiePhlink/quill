@@ -192,3 +192,40 @@ describe('Toolbar overflow', () => {
     expect(quill.getFormat(1, 2)).toEqual({ blockquote: true });
   });
 });
+
+describe('Toolbar overflow keyboard navigation', () => {
+  afterEach(() => {
+    document.querySelectorAll('.overflow-test').forEach((node) => {
+      node.remove();
+    });
+  });
+
+  test('skips controls in a closed menu and includes them when open', () => {
+    const { toolbar, more, menu } = setup(150);
+    const hidden = Array.from(menu.querySelectorAll('button'));
+    expect(hidden.length).toBeGreaterThan(0);
+    let controls = toolbar.getFocusableControls();
+    expect(controls[controls.length - 1]).toBe(more);
+    hidden.forEach((button) => {
+      expect(controls.includes(button)).toBe(false);
+    });
+
+    more.click();
+    controls = toolbar.getFocusableControls();
+    expect(controls.slice(-hidden.length)).toEqual(hidden);
+    hidden.forEach((button) => {
+      expect(button.tabIndex).toEqual(-1);
+    });
+  });
+
+  test('tab stop leaves the menu when it closes', () => {
+    const { toolbar, more, menu, root } = setup(150);
+    more.click();
+    const blockquote = menu.querySelector('.ql-blockquote') as HTMLElement;
+    blockquote.focus();
+    expect(toolbar.tabStop).toBe(blockquote);
+    more.click();
+    expect(toolbar.tabStop).not.toBe(blockquote);
+    expect(root.querySelectorAll('[tabindex="0"]').length).toEqual(1);
+  });
+});
