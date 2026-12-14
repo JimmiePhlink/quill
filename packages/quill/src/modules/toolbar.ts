@@ -4,6 +4,7 @@ import Quill from '../core/quill.js';
 import logger from '../core/logger.js';
 import Module from '../core/module.js';
 import type { Range } from '../core/selection.js';
+import ToolbarOverflow from './toolbar-overflow.js';
 import InlinePrompt from '../ui/inline-prompt.js';
 import type { InlinePromptOptions } from '../ui/inline-prompt.js';
 import { getLabel, getTitle } from '../ui/toolbar-labels.js';
@@ -21,6 +22,8 @@ export interface ToolbarProps {
   option?: number;
   module?: boolean;
   theme?: boolean;
+  // Move groups that don't fit on one line into a "more" menu
+  overflow?: boolean;
 }
 
 class Toolbar extends Module<ToolbarProps> {
@@ -29,6 +32,7 @@ class Toolbar extends Module<ToolbarProps> {
   container?: HTMLElement | null;
   controls: [string, HTMLElement][];
   handlers: Record<string, Handler>;
+  overflow: ToolbarOverflow | null = null;
   inlinePrompt: InlinePrompt | null = null;
   tabStop: HTMLElement | null = null;
 
@@ -69,6 +73,11 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
+    if (this.options.overflow) {
+      this.overflow = new ToolbarOverflow(this.quill, this.container);
+      // Opening, closing or re-laying out the menu changes what's reachable
+      this.overflow.onChange = () => this.updateTabStops();
+    }
     this.updateHistoryControls();
     this.updateTabStops();
     this.quill.on(Quill.events.HISTORY_CHANGE, () => {
@@ -100,16 +109,22 @@ class Toolbar extends Module<ToolbarProps> {
     this.inlinePrompt.open(range, options);
   }
 
-  // Controls reachable with the keyboard, in visual order
-  getFocusableControls(): HTMLElement[] {
+  // Every control that can take part in keyboard navigation
+  getToolbarControls(): HTMLElement[] {
     if (this.container == null) return [];
     return Array.from(
       this.container.querySelectorAll<HTMLElement>(
         'button, select, input:not([type="hidden"]):not([type="file"]), .ql-picker-label',
       ),
-    ).filter(
+    ).filter((control) => control.closest('.ql-picker-options') == null);
+  }
+
+  // Controls reachable with the keyboard right now, in visual order
+  getFocusableControls(): HTMLElement[] {
+    return this.getToolbarControls().filter(
       (control) =>
-        control.closest('.ql-picker-options') == null &&
+        control.closest('.ql-overflow:not(.ql-expanded) .ql-overflow-menu') ==
+          null &&
         !control.hasAttribute('disabled') &&
         !control.hidden &&
         control.style.display !== 'none',
@@ -123,16 +138,11 @@ class Toolbar extends Module<ToolbarProps> {
     if (this.tabStop == null || !controls.includes(this.tabStop)) {
       [this.tabStop] = controls;
     }
-    controls.forEach((control) => {
+    // Unreachable controls (disabled, or in a closed menu) get -1 too, so they
+    // don't come back as extra tab stops once reachable again
+    this.getToolbarControls().forEach((control) => {
       control.tabIndex = control === this.tabStop ? 0 : -1;
     });
-    // Disabled controls drop out of the tab order but must not come back
-    // as extra tab stops once re-enabled
-    this.container
-      ?.querySelectorAll<HTMLElement>('button[disabled]')
-      .forEach((control) => {
-        control.tabIndex = -1;
-      });
   }
 
   handleKeydown(event: KeyboardEvent) {
