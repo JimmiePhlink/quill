@@ -116,6 +116,23 @@ npm 12 refuses URL dependencies by default (`EALLOWREMOTE`). Allow the ones in y
 allow-remote=root
 ```
 
+The same build is also published to GitHub Packages as `@jimmiephlink/quill`. GitHub Packages asks every installer to sign in, even for public packages: create a [personal access token (classic)](https://github.com/settings/tokens) with the `read:packages` scope and add this to your project's `.npmrc`:
+
+```ini
+@jimmiephlink:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+Then install it under the name `quill` with an npm alias, so imports and plugins that expect `quill` keep working:
+
+```json
+{
+  "dependencies": {
+    "quill": "npm:@jimmiephlink/quill@^2.1.0"
+  }
+}
+```
+
 ### Undo and redo toolbar buttons
 
 `undo` and `redo` can now be used as toolbar controls. They call the history module, so they behave like Ctrl/⌘+Z and Ctrl+Y or ⌘⇧Z. Both buttons are disabled automatically while there is nothing to undo or redo, and update as you type.

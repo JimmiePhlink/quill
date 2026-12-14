@@ -1,6 +1,6 @@
 # v2.1.0 (2026-12-14)
 
-First release of the JimmiePhlink/quill fork, based on upstream Quill 2.0.3. It is not published to npm; install it from the tarball attached to the GitHub release (see "Installing this fork" in the README).
+First release of the JimmiePhlink/quill fork, based on upstream Quill 2.0.3. It is not published to the public npm registry; install it from the tarball attached to the GitHub release or from GitHub Packages as `@jimmiephlink/quill` (see "Installing this fork" in the README).
 
 ## Security Fixes 🔒
 
@@ -20,7 +20,7 @@ First release of the JimmiePhlink/quill fork, based on upstream Quill 2.0.3. It 
 
 - Refresh test tooling (Playwright 1.66, Vitest 3.2.7) in https://github.com/JimmiePhlink/quill/pull/3
 - Document fork changes in the README in https://github.com/JimmiePhlink/quill/pull/10
-- Add a release workflow that attaches an installable npm tarball to each GitHub release
+- Add a release workflow that attaches an installable npm tarball to each GitHub release and publishes `@jimmiephlink/quill` to GitHub Packages
 
 # v2.0.2 (2024-05-13)
 
