@@ -61,6 +61,10 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
+    this.updateHistoryControls();
+    this.quill.on(Quill.events.HISTORY_CHANGE, () => {
+      this.updateHistoryControls();
+    });
     this.quill.on(Quill.events.EDITOR_CHANGE, () => {
       const [range] = this.quill.selection.getRange(); // quill.getSelection triggers update
       this.update(range);
@@ -140,6 +144,10 @@ class Toolbar extends Module<ToolbarProps> {
     const formats = range == null ? {} : this.quill.getFormat(range);
     this.controls.forEach((pair) => {
       const [format, input] = pair;
+      if (format === 'undo' || format === 'redo') {
+        this.updateHistoryControl(format, input);
+        return;
+      }
       if (input.tagName === 'SELECT') {
         let option: HTMLOptionElement | null = null;
         if (range == null) {
@@ -180,6 +188,25 @@ class Toolbar extends Module<ToolbarProps> {
         input.setAttribute('aria-pressed', isActive.toString());
       }
     });
+  }
+
+  updateHistoryControls() {
+    this.controls.forEach(([format, input]) => {
+      if (format === 'undo' || format === 'redo') {
+        this.updateHistoryControl(format, input);
+      }
+    });
+  }
+
+  updateHistoryControl(format: 'undo' | 'redo', input: HTMLElement) {
+    // Leave custom handlers alone; they may not be backed by the history module
+    if (this.handlers[format] !== Toolbar.DEFAULTS.handlers?.[format]) return;
+    const stack = this.quill.history?.stack[format];
+    const disabled = stack == null || stack.length === 0;
+    input.toggleAttribute('disabled', disabled);
+    input.setAttribute('aria-disabled', disabled.toString());
+    // Undo and redo are actions, not toggles
+    input.removeAttribute('aria-pressed');
   }
 }
 Toolbar.DEFAULTS = {};

@@ -98,10 +98,16 @@ class History extends Module<HistoryOptions> {
     this.ignoreChange = false;
 
     this.restoreSelection(item);
+    this.emitChange();
   }
 
   clear() {
     this.stack = { undo: [], redo: [] };
+    this.emitChange();
+  }
+
+  emitChange() {
+    this.quill.emitter.emit(Quill.events.HISTORY_CHANGE, this.stack);
   }
 
   cutoff() {
@@ -127,12 +133,17 @@ class History extends Module<HistoryOptions> {
     } else {
       this.lastRecorded = timestamp;
     }
-    if (undoDelta.length() === 0) return;
+    if (undoDelta.length() === 0) {
+      // The change cancelled out the last undo item (and cleared redo)
+      this.emitChange();
+      return;
+    }
     this.stack.undo.push({ delta: undoDelta, range: undoRange });
     // @ts-expect-error Fix me later
     if (this.stack.undo.length > this.options.maxStack) {
       this.stack.undo.shift();
     }
+    this.emitChange();
   }
 
   redo() {
