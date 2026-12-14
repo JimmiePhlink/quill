@@ -110,6 +110,12 @@ Each fork release on the [Releases page](https://github.com/JimmiePhlink/quill/r
 
 The package is still named `quill`, so imports such as `import Quill from "quill"` and `quill/dist/quill.snow.css` keep working. This works with npm, Yarn and pnpm. A plain `github:` dependency on this repository does not work, because the package lives in `packages/quill` and has to be built first.
 
+npm 12 refuses URL dependencies by default (`EALLOWREMOTE`). Allow the ones in your own `package.json` by adding this line to your project's `.npmrc`:
+
+```ini
+allow-remote=root
+```
+
 ### Undo and redo toolbar buttons
 
 `undo` and `redo` can now be used as toolbar controls. They call the history module, so they behave like Ctrl/⌘+Z and Ctrl+Y or ⌘⇧Z. Both buttons are disabled automatically while there is nothing to undo or redo, and update as you type.
