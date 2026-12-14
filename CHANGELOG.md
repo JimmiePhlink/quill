@@ -1,3 +1,27 @@
+# v2.1.0 (2026-12-14)
+
+First release of the JimmiePhlink/quill fork, based on upstream Quill 2.0.3. It is not published to npm; install it from the tarball attached to the GitHub release (see "Installing this fork" in the README).
+
+## Security Fixes 🔒
+
+- Escape `formula` and `video` values and the code block `data-language` attribute in `getSemanticHTML()` (CVE-2025-15056) in https://github.com/JimmiePhlink/quill/pull/1
+- Bump lodash-es to ^4.17.23 (CVE-2025-13465) in https://github.com/JimmiePhlink/quill/pull/2
+
+## New Features 🎉
+
+- Undo and redo toolbar buttons in https://github.com/JimmiePhlink/quill/pull/4
+- Disable undo/redo buttons when there is nothing to undo or redo, and emit `history-change` from the history module in https://github.com/JimmiePhlink/quill/pull/5
+- Readable `aria-label`s and shortcut tooltips for toolbar controls in https://github.com/JimmiePhlink/quill/pull/6
+- Arrow-key navigation in the toolbar (ARIA toolbar pattern) in https://github.com/JimmiePhlink/quill/pull/7
+- Inline input replaces `window.prompt()` for links and embeds without a theme in https://github.com/JimmiePhlink/quill/pull/8
+- Opt-in overflow "more" menu with `toolbar.overflow: true` in https://github.com/JimmiePhlink/quill/pull/9
+
+## Other Changes
+
+- Refresh test tooling (Playwright 1.66, Vitest 3.2.7) in https://github.com/JimmiePhlink/quill/pull/3
+- Document fork changes in the README in https://github.com/JimmiePhlink/quill/pull/10
+- Add a release workflow that attaches an installable npm tarball to each GitHub release
+
 # v2.0.2 (2024-05-13)
 
 <!-- Release notes generated using configuration in .github/release.yml at v2.0.2 -->

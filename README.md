@@ -96,6 +96,20 @@ npm install quill
 
 This fork of Quill 2.0.3 adds toolbar and accessibility improvements and a security fix on top of upstream. Unless noted, each change is on by default and needs no configuration.
 
+### Installing this fork
+
+Each fork release on the [Releases page](https://github.com/JimmiePhlink/quill/releases) has a ready-built npm tarball attached. Point the `quill` dependency in your `package.json` at it:
+
+```json
+{
+  "dependencies": {
+    "quill": "https://github.com/JimmiePhlink/quill/releases/download/v2.1.0/quill-2.1.0.tgz"
+  }
+}
+```
+
+The package is still named `quill`, so imports such as `import Quill from "quill"` and `quill/dist/quill.snow.css` keep working. This works with npm, Yarn and pnpm. A plain `github:` dependency on this repository does not work, because the package lives in `packages/quill` and has to be built first.
+
 ### Undo and redo toolbar buttons
 
 `undo` and `redo` can now be used as toolbar controls. They call the history module, so they behave like Ctrl/⌘+Z and Ctrl+Y or ⌘⇧Z. Both buttons are disabled automatically while there is nothing to undo or redo, and update as you type.
