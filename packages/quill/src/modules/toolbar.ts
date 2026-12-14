@@ -65,7 +65,13 @@ class Toolbar extends Module<ToolbarProps> {
         this.attach(input);
       },
     );
+    this.updateHistoryControls();
     this.updateTabStops();
+    this.quill.on(Quill.events.HISTORY_CHANGE, () => {
+      this.updateHistoryControls();
+      // A disabled control can't hold the tab stop
+      this.updateTabStops();
+    });
     this.container.addEventListener('focusin', (event) => {
       const target = event.target as HTMLElement;
       if (this.getFocusableControls().includes(target)) {
@@ -108,6 +114,13 @@ class Toolbar extends Module<ToolbarProps> {
     controls.forEach((control) => {
       control.tabIndex = control === this.tabStop ? 0 : -1;
     });
+    // Disabled controls drop out of the tab order but must not come back
+    // as extra tab stops once re-enabled
+    this.container
+      ?.querySelectorAll<HTMLElement>('button[disabled]')
+      .forEach((control) => {
+        control.tabIndex = -1;
+      });
   }
 
   handleKeydown(event: KeyboardEvent) {
@@ -218,6 +231,10 @@ class Toolbar extends Module<ToolbarProps> {
     const formats = range == null ? {} : this.quill.getFormat(range);
     this.controls.forEach((pair) => {
       const [format, input] = pair;
+      if (format === 'undo' || format === 'redo') {
+        this.updateHistoryControl(format, input);
+        return;
+      }
       if (input.tagName === 'SELECT') {
         let option: HTMLOptionElement | null = null;
         if (range == null) {
@@ -258,6 +275,25 @@ class Toolbar extends Module<ToolbarProps> {
         input.setAttribute('aria-pressed', isActive.toString());
       }
     });
+  }
+
+  updateHistoryControls() {
+    this.controls.forEach(([format, input]) => {
+      if (format === 'undo' || format === 'redo') {
+        this.updateHistoryControl(format, input);
+      }
+    });
+  }
+
+  updateHistoryControl(format: 'undo' | 'redo', input: HTMLElement) {
+    // Leave custom handlers alone; they may not be backed by the history module
+    if (this.handlers[format] !== Toolbar.DEFAULTS.handlers?.[format]) return;
+    const stack = this.quill.history?.stack[format];
+    const disabled = stack == null || stack.length === 0;
+    input.toggleAttribute('disabled', disabled);
+    input.setAttribute('aria-disabled', disabled.toString());
+    // Undo and redo are actions, not toggles
+    input.removeAttribute('aria-pressed');
   }
 }
 Toolbar.DEFAULTS = {};

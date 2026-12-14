@@ -153,3 +153,27 @@ describe('Toolbar keyboard navigation', () => {
     expect(document.activeElement).toBe(italic);
   });
 });
+
+describe('Toolbar keyboard navigation with history controls', () => {
+  test('skips disabled undo and redo and keeps one tab stop', () => {
+    const { quill, root, bold } = setup([['undo', 'redo'], ['bold']]);
+    const undo = root.querySelector('button.ql-undo') as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+    expect(tabStops(root)).toEqual([bold]);
+
+    quill.insertText(0, 'a', 'user');
+    expect(undo.disabled).toBe(false);
+    expect(undo.tabIndex).toEqual(-1);
+    expect(tabStops(root)).toEqual([bold]);
+    bold.focus();
+    press('ArrowLeft');
+    expect(document.activeElement).toBe(undo);
+
+    // Undo held the tab stop; it moves to the first enabled control
+    quill.history.undo();
+    const redo = root.querySelector('button.ql-redo') as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+    expect(undo.tabIndex).toEqual(-1);
+    expect(tabStops(root)).toEqual([redo]);
+  });
+});
